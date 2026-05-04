@@ -1,0 +1,9 @@
+[project]
+name = "global-local"
+version = "0.1.0"
+dependencies = [
+    "Flask==3.0.0",
+]
+
+[tool.uv]
+managed = true

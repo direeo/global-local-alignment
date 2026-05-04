@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HelixMatrix | Cyber-Lab</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;500;700&family=JetBrains+Mono&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Space Grotesk', sans-serif; }
+        .mono { font-family: 'JetBrains Mono', monospace; }
+        .glass { background: rgba(15, 23, 42, 0.8); backdrop-filter: blur(12px); border: 1px solid rgba(255, 255, 255, 0.1); }
+        .neon-border { box-shadow: 0 0 15px rgba(99, 102, 241, 0.3); }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-thumb { background: #4f46e5; border-radius: 10px; }
+    </style>
+</head>
+<body class="bg-[#020617] text-slate-100 min-h-screen">
+    <div class="flex flex-col lg:flex-row min-h-screen">
+        
+        <!-- Sidebar Configuration -->
+        <aside class="lg:w-80 w-full glass p-8 border-r border-indigo-500/20 sticky top-0 h-auto lg:h-screen">
+            <h1 class="text-2xl font-bold tracking-tighter text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 to-cyan-400 mb-8">
+                HELIX_MATRIX.v1
+            </h1>
+
+            <form method="POST" class="space-y-6">
+                <div>
+                    <label class="text-[10px] uppercase tracking-[0.2em] text-indigo-400 font-bold">Primary Sequences</label>
+                    <input type="text" name="seq1" placeholder="SEQ_01" class="w-full mt-2 bg-slate-900/50 border border-slate-700 rounded-lg p-3 text-sm mono outline-none focus:border-cyan-500" required>
+                    <input type="text" name="seq2" placeholder="SEQ_02" class="w-full mt-2 bg-slate-900/50 border border-slate-700 rounded-lg p-3 text-sm mono outline-none focus:border-cyan-500" required>
+                </div>
+
+                <div class="space-y-4 pt-4 border-t border-slate-800">
+                    <label class="text-[10px] uppercase tracking-[0.2em] text-indigo-400 font-bold">Scoring Parameters</label>
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs text-slate-400">Match</span>
+                        <input type="number" name="match" value="2" class="w-16 bg-slate-900 border border-slate-700 rounded p-1 text-center text-sm mono">
+                    </div>
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs text-slate-400">Mismatch</span>
+                        <input type="number" name="mismatch" value="-1" class="w-16 bg-slate-900 border border-slate-700 rounded p-1 text-center text-sm mono">
+                    </div>
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs text-slate-400">Gap Penalty</span>
+                        <input type="number" name="gap" value="-2" class="w-16 bg-slate-900 border border-slate-700 rounded p-1 text-center text-sm mono">
+                    </div>
+                </div>
+
+                <button type="submit" class="w-full bg-indigo-600 hover:bg-cyan-600 text-white py-3 rounded-lg font-bold text-xs uppercase tracking-widest transition-all neon-border">
+                    Compute Matrices
+                </button>
+            </form>
+        </aside>
+
+        <!-- Main Display Area -->
+        <main class="flex-1 p-6 lg:p-12 overflow-y-auto">
+            {% if not results %}
+            <div class="h-full flex items-center justify-center border-2 border-dashed border-slate-800 rounded-3xl">
+                <p class="text-slate-600 font-bold tracking-widest uppercase text-xs">Waiting for sequence input...</p>
+            </div>
+            {% else %}
+            <div class="grid grid-cols-1 xl:grid-cols-2 gap-8">
+                
+                <!-- Global Matrix -->
+                <div class="glass p-6 rounded-3xl border-indigo-500/10">
+                    <div class="flex justify-between items-center mb-6">
+                        <h2 class="text-xs font-black uppercase tracking-[0.3em] text-indigo-400">Global (Needleman-Wunsch)</h2>
+                        <span class="px-2 py-1 bg-indigo-500/10 text-indigo-400 text-[10px] rounded border border-indigo-500/20">ALIGN_ALL</span>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="border-collapse">
+                            <tr>
+                                <td class="p-2"></td>
+                                {% for char in results.seq2 %}
+                                <td class="p-2 text-center text-slate-500 mono text-[10px] font-bold">{{ char }}</td>
+                                {% endfor %}
+                            </tr>
+                            {% for row in results.global %}
+                            <tr>
+                                <td class="p-2 text-slate-500 mono text-[10px] font-bold">{{ results.seq1[loop.index0] }}</td>
+                                {% for val in row %}
+                                <td class="border border-slate-800/50 p-2 text-center mono text-[11px] {{ 'text-cyan-400 font-bold' if val > 0 else 'text-slate-600' }}">
+                                    {{ val }}
+                                </td>
+                                {% endfor %}
+                            </tr>
+                            {% endfor %}
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Local Matrix -->
+                <div class="glass p-6 rounded-3xl border-emerald-500/10">
+                    <div class="flex justify-between items-center mb-6">
+                        <h2 class="text-xs font-black uppercase tracking-[0.3em] text-emerald-400">Local (Smith-Waterman)</h2>
+                        <span class="px-2 py-1 bg-emerald-500/10 text-emerald-400 text-[10px] rounded border border-emerald-500/20">FIND_SEGMENT</span>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="border-collapse">
+                            <tr>
+                                <td class="p-2"></td>
+                                {% for char in results.seq2 %}
+                                <td class="p-2 text-center text-slate-500 mono text-[10px] font-bold">{{ char }}</td>
+                                {% endfor %}
+                            </tr>
+                            {% for row in results.local %}
+                            <tr>
+                                <td class="p-2 text-slate-500 mono text-[10px] font-bold">{{ results.seq1[loop.index0] }}</td>
+                                {% for val in row %}
+                                <td class="border border-slate-800/50 p-2 text-center mono text-[11px] {{ 'text-emerald-400 font-bold' if val > 0 else 'text-slate-600' }}">
+                                    {{ val }}
+                                </td>
+                                {% endfor %}
+                            </tr>
+                            {% endfor %}
+                        </table>
+                    </div>
+                </div>
+
+            </div>
+            {% endif %}
+        </main>
+    </div>
+</body>
+</html>
